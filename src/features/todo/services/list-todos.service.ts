@@ -1,7 +1,7 @@
 import { listTodos } from "../infra/repositories/todo.repository";
 
 interface Input {
-  userId: string;
+  organizationId: string;
   cursor?: string;
   limit: number;
   completed?: boolean;

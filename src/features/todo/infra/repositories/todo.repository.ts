@@ -4,17 +4,28 @@ import type { Todo } from "../../domain/entities/todo.entity";
 interface CreateTodoInput {
   title: string;
   userId: string;
+  organizationId: string;
 }
 
 export async function createTodo(input: CreateTodoInput): Promise<Todo> {
   return prisma.todo.create({
-    data: input,
+    data: {
+      title: input.title,
+      userId: input.userId,
+      organizationId: input.organizationId,
+    },
   });
 }
 
-export async function toggleTodo(id: string): Promise<void> {
-  const todo = await prisma.todo.findUnique({
-    where: { id },
+export async function toggleTodo(input: {
+  id: string;
+  organizationId: string;
+}): Promise<void> {
+  const todo = await prisma.todo.findFirst({
+    where: {
+      id: input.id,
+      organizationId: input.organizationId,
+    },
   });
 
   if (!todo) {
@@ -22,21 +33,27 @@ export async function toggleTodo(id: string): Promise<void> {
   }
 
   await prisma.todo.update({
-    where: { id },
+    where: { id: input.id },
     data: {
       completed: !todo.completed,
     },
   });
 }
 
-export async function deleteTodo(id: string): Promise<void> {
-  await prisma.todo.delete({
-    where: { id },
+export async function deleteTodo(input: {
+  id: string;
+  organizationId: string;
+}): Promise<void> {
+  await prisma.todo.deleteMany({
+    where: {
+      id: input.id,
+      organizationId: input.organizationId,
+    },
   });
 }
 
 interface ListTodosParams {
-  userId: string;
+  organizationId: string;
   cursor?: string;
   limit: number;
   completed?: boolean;
@@ -46,11 +63,11 @@ export async function listTodos(params: ListTodosParams): Promise<{
   todos: Todo[];
   nextCursor: string | null;
 }> {
-  const { userId, cursor, limit, completed } = params;
+  const { organizationId, cursor, limit, completed } = params;
 
   const todos = await prisma.todo.findMany({
     where: {
-      userId,
+      organizationId,
       ...(typeof completed === "boolean" ? { completed } : {}),
     },
     take: limit + 1,

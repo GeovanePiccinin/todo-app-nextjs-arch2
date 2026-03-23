@@ -24,6 +24,8 @@ export async function createTodoAction(input: unknown): Promise<void> {
     await createTodoService({
       title: parsed.data.title,
       userId: session.userId,
+      organizationId: session.organizationId,
+      role: session.role,
     });
     revalidatePath("/todos");
   } catch (error: unknown) {

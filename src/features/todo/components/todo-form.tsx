@@ -23,9 +23,9 @@ export function TodoForm({ onCreate }: Props): JSX.Element {
     startTransition(async () => {
       try {
         await createTodoAction({ title: value });
-        addToast("Todo criado");
+        addToast({ id: crypto.randomUUID(), message: "Todo criado" });
       } catch {
-        addToast("Erro ao criar");
+        addToast({ id: crypto.randomUUID(), message: "Erro ao criar" });
       }
     });
 

@@ -18,6 +18,7 @@ export default async function Page({
   searchParams: Promise<SearchParams>;
 }): Promise<JSX.Element> {
   const session = await getSession();
+  console.log("Session:", session);
   if (!session) redirect("/login");
 
   const params = await searchParams;

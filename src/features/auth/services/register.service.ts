@@ -1,8 +1,5 @@
+import { prisma } from "@/server/db/prisma";
 import { hash } from "bcryptjs";
-import {
-  createUser,
-  findUserByEmail,
-} from "../infra/repositories/user.repository";
 
 interface RegisterInput {
   email: string;
@@ -10,22 +7,55 @@ interface RegisterInput {
   name?: string;
 }
 
+interface RegisterResult {
+  userId: string;
+}
+
 export async function registerService(
   input: RegisterInput,
-): Promise<{ userId: string }> {
-  const existing = await findUserByEmail(input.email);
+): Promise<RegisterResult> {
+  const passwordHash = await hash(input.password, 10);
 
-  if (existing) {
-    throw new Error("User already exists");
-  }
+  const result = await prisma.$transaction(async (tx) => {
+    const existingUser = await tx.user.findUnique({
+      where: { email: input.email },
+    });
 
-  const hashedPassword = await hash(input.password, 10);
+    if (existingUser) {
+      throw new Error("User already exists");
+    }
+    const user = await tx.user.create({
+      data: {
+        email: input.email,
+        password: passwordHash,
+        name: input.name ?? null,
+      },
+    });
 
-  const user = await createUser({
-    email: input.email,
-    password: hashedPassword,
-    name: input.name,
+    /**
+     * Cria organização default
+     */
+    const organization = await tx.organization.create({
+      data: {
+        name: input.name ?? "Personal",
+      },
+    });
+
+    /**
+     * Cria membership (ESSENCIAL)
+     */
+    await tx.membership.create({
+      data: {
+        userId: user.id,
+        organizationId: organization.id,
+        role: "ADMIN",
+      },
+    });
+
+    return {
+      userId: user.id,
+    };
   });
 
-  return { userId: user.id };
+  return result;
 }

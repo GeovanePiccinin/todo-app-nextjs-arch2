@@ -1,25 +1,31 @@
 import { compare } from "bcryptjs";
 import { findUserByEmail } from "../infra/repositories/user.repository";
 
-interface LoginInput {
+export interface LoginInput {
   email: string;
   password: string;
 }
 
-export async function loginService(
-  input: LoginInput,
-): Promise<{ userId: string }> {
+export interface LoginResult {
+  success: boolean;
+  userId?: string;
+}
+
+export async function loginService(input: LoginInput): Promise<LoginResult> {
   const user = await findUserByEmail(input.email);
 
   if (!user) {
-    throw new Error("Invalid credentials");
+    return { success: false };
   }
 
-  const isValid = await compare(input.password, user.password);
+  const isValid: boolean = await compare(input.password, user.password);
 
   if (!isValid) {
-    throw new Error("Invalid credentials");
+    return { success: false };
   }
 
-  return { userId: user.id };
+  return {
+    success: true,
+    userId: user.id,
+  };
 }

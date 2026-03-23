@@ -1,46 +1,74 @@
-"use client";
-
 import { useSyncExternalStore } from "react";
 
 export interface Toast {
   id: string;
   message: string;
+  duration?: number; // ms (opcional)
 }
 
 type Listener = () => void;
 
-let toasts: Toast[] = [];
 const listeners = new Set<Listener>();
 
+let store: Toast[] = [];
+
+/**
+ * Controla timeouts ativos (evita vazamento e duplicação)
+ */
+const timeouts = new Map<string, ReturnType<typeof setTimeout>>();
+
+function subscribe(listener: Listener): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
 function emit(): void {
-  listeners.forEach((l) => l());
+  for (const listener of listeners) {
+    listener();
+  }
 }
 
-export function addToast(message: string): void {
-  const toast: Toast = {
-    id: crypto.randomUUID(),
-    message,
-  };
-
-  toasts = [...toasts, toast];
-  emit();
-
-  setTimeout(() => {
-    removeToast(toast.id);
-  }, 3000);
+function getSnapshot(): Toast[] {
+  return store;
 }
 
-export function removeToast(id: string): void {
-  toasts = toasts.filter((t) => t.id !== id);
-  emit();
+const serverSnapshot: Toast[] = [];
+
+function getServerSnapshot(): Toast[] {
+  return serverSnapshot;
 }
 
 export function useToastStore(): Toast[] {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    () => toasts,
-  );
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+}
+
+export function removeToast(id: string): void {
+  store = store.filter((t) => t.id !== id);
+
+  /**
+   * limpa timeout associado
+   */
+  const timeout = timeouts.get(id);
+  if (timeout) {
+    clearTimeout(timeout);
+    timeouts.delete(id);
+  }
+
+  emit();
+}
+
+export function addToast(toast: Toast): void {
+  const duration = toast.duration ?? 3000;
+
+  store = [...store, toast];
+  emit();
+
+  /**
+   * auto-dismiss
+   */
+  const timeout = setTimeout(() => {
+    removeToast(toast.id);
+  }, duration);
+
+  timeouts.set(toast.id, timeout);
 }

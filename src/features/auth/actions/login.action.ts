@@ -9,14 +9,35 @@ const schema = z.object({
   password: z.string(),
 });
 
-export async function loginAction(input: unknown): Promise<void> {
+export interface LoginActionInput {
+  email: string;
+  password: string;
+}
+
+export interface LoginActionResult {
+  success: boolean;
+  error?: string;
+}
+
+export async function loginAction(
+  input: LoginActionInput,
+): Promise<LoginActionResult> {
   const parsed = schema.safeParse(input);
 
   if (!parsed.success) {
     throw new Error("Invalid input");
   }
 
-  const result = await loginService(parsed.data);
+  const result = await loginService(input);
+
+  if (!result.success || !result.userId) {
+    return {
+      success: false,
+      error: "Credenciais inválidas",
+    };
+  }
 
   await createSessionCookie(result.userId);
+
+  return { success: true };
 }

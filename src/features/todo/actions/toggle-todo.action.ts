@@ -11,6 +11,8 @@ export async function toggleTodoAction(id: string): Promise<void> {
   await toggleTodoService({
     id,
     userId: session.userId,
+    organizationId: session.organizationId,
+    role: session.role,
   });
   revalidatePath("/todos");
 }

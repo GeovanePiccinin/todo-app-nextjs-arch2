@@ -44,9 +44,9 @@ export function TodoListClient({ todos }: Props): JSX.Element {
             startTransition(async () => {
               try {
                 await toggleTodoAction(todo.id);
-                addToast("Atualizado");
+                addToast({ id: crypto.randomUUID(), message: "Atualizado" });
               } catch {
-                addToast("Erro");
+                addToast({ id: crypto.randomUUID(), message: "Erro" });
               }
             });
           }}
@@ -56,9 +56,9 @@ export function TodoListClient({ todos }: Props): JSX.Element {
             startTransition(async () => {
               try {
                 await deleteTodoAction(todo.id);
-                addToast("Removido");
+                addToast({ id: crypto.randomUUID(), message: "Removido" });
               } catch {
-                addToast("Erro");
+                addToast({ id: crypto.randomUUID(), message: "Erro" });
               }
             });
           }}

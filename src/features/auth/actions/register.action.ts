@@ -10,6 +10,8 @@ const schema = z.object({
   name: z.string().optional(),
 });
 
+type RegisterInput = z.infer<typeof schema>;
+
 export async function registerAction(input: unknown): Promise<void> {
   const parsed = schema.safeParse(input);
 
@@ -17,7 +19,7 @@ export async function registerAction(input: unknown): Promise<void> {
     throw new Error("Invalid input");
   }
 
-  const result = await registerService(parsed.data);
+  const result = await registerService(parsed.data as RegisterInput);
 
   await createSessionCookie(result.userId);
 }

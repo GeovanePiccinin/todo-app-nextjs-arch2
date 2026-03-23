@@ -11,6 +11,8 @@ export async function deleteTodoAction(id: string): Promise<void> {
   await deleteTodoService({
     id,
     userId: session.userId,
+    organizationId: session.organizationId,
+    role: session.role,
   });
   revalidatePath("/todos");
 }
